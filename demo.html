@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MedMinder — Live Agent Demo</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#FAF8F3; --ink:#1B3A3A; --sage:#E7EBE2; --sage-line:#CCD5C4;
+    --clay:#C2754A; --clay-deep:#A65F3A; --slate:#6B8295; --card:#FFFFFE;
+    --danger:#B5483A; --warn:#B5803A; --ok:#3F7D5C;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--paper);color:var(--ink);font-family:'IBM Plex Sans',sans-serif;line-height:1.55;}
+  a{color:var(--clay-deep);}
+  h1,h2,h3{font-family:'Fraunces',serif;font-weight:600;color:var(--ink);}
+  .wrap{max-width:1100px;margin:0 auto;padding:0 24px;}
+  *:focus-visible{outline:2px solid var(--clay);outline-offset:2px;}
+
+  header.top{padding:28px 0 10px;}
+  header.top .brand{display:flex;align-items:center;gap:10px;font-family:'Fraunces',serif;font-weight:600;font-size:1.1rem;}
+  header.top .rx{width:26px;height:26px;border-radius:50%;background:var(--clay);color:#fff;display:flex;align-items:center;justify-content:center;font-size:0.85rem;}
+  header.top p{color:#3E5454;margin-top:8px;max-width:620px;font-size:0.97rem;}
+  header.top .backlink{font-size:0.85rem;color:var(--slate);border-bottom:1px solid currentColor;}
+
+  .app{
+    display:grid; grid-template-columns:300px 1fr; gap:24px;
+    margin-top:26px; align-items:start;
+  }
+  @media (max-width:860px){ .app{grid-template-columns:1fr;} }
+
+  .panel{
+    background:var(--card); border:1px solid var(--sage-line); border-radius:14px;
+    padding:22px;
+  }
+  .panel h2{font-size:1.0rem; margin-bottom:4px;}
+  .panel .sub{font-size:0.82rem; color:var(--slate); margin-bottom:16px;}
+
+  /* patient card */
+  .patient-card{display:flex; flex-direction:column; gap:10px; margin-bottom:18px;}
+  .patient-row{font-size:0.88rem; display:flex; justify-content:space-between; border-bottom:1px dashed var(--sage-line); padding:6px 0;}
+  .patient-row span:first-child{color:var(--slate);}
+  .rx-list{list-style:none; margin-top:6px; display:flex; flex-direction:column; gap:6px;}
+  .rx-list li{
+    font-family:'IBM Plex Mono',monospace; font-size:0.8rem;
+    background:var(--sage); border-radius:6px; padding:7px 10px;
+    display:flex; justify-content:space-between;
+  }
+
+  .stepper{display:flex; flex-direction:column; gap:10px; margin:18px 0;}
+  .step{
+    display:flex; gap:10px; align-items:flex-start; font-size:0.86rem;
+    padding:9px 10px; border-radius:8px; border:1px solid transparent;
+    color:#3E5454; transition:background 0.2s;
+  }
+  .step .dot{
+    width:18px;height:18px;border-radius:50%;border:2px solid var(--sage-line);
+    flex:0 0 18px; margin-top:1px; display:flex;align-items:center;justify-content:center;
+    font-size:0.6rem; font-family:'IBM Plex Mono',monospace; color:transparent;
+  }
+  .step.active{ background:var(--sage); border-color:var(--sage-line); color:var(--ink); font-weight:500; }
+  .step.done .dot{ background:var(--ok); border-color:var(--ok); color:#fff; }
+  .step.done .dot::after{content:'✓';}
+  .step.blocked .dot{ background:var(--danger); border-color:var(--danger); color:#fff; }
+  .step.blocked .dot::after{content:'!';}
+  .step.active .dot{ border-color:var(--clay); }
+
+  button.run{
+    width:100%; padding:13px; border:none; border-radius:8px;
+    background:var(--ink); color:var(--paper); font-weight:600; font-size:0.92rem;
+    cursor:pointer; transition:transform 0.12s, background 0.12s;
+    font-family:'IBM Plex Sans',sans-serif;
+  }
+  button.run:hover{ background:#142b2b; transform:translateY(-1px); }
+  button.run:disabled{ background:#9DAFAA; cursor:not-allowed; transform:none; }
+  button.run.reset{ background:transparent; color:var(--ink); border:1px solid var(--sage-line); margin-top:8px;}
+  button.run.reset:hover{ border-color:var(--ink); background:transparent; }
+
+  select{
+    width:100%; padding:10px; border-radius:8px; border:1px solid var(--sage-line);
+    background:var(--paper); font-family:'IBM Plex Sans',sans-serif; font-size:0.88rem; margin-bottom:14px;
+  }
+
+  /* console */
+  .console{
+    background:#152727; border-radius:14px; border:1px solid #0d1818;
+    min-height:540px; display:flex; flex-direction:column;
+  }
+  .console-bar{display:flex; align-items:center; gap:8px; padding:11px 16px; background:#0F1F1F; border-radius:14px 14px 0 0;}
+  .console-bar span.dot3{width:10px;height:10px;border-radius:50%;background:#3a5151;}
+  .console-bar .tlabel{margin-left:8px;font-family:'IBM Plex Mono',monospace;font-size:0.74rem;color:#7c9a9a;}
+  .console-body{
+    flex:1; padding:20px; font-family:'IBM Plex Mono',monospace; font-size:0.86rem;
+    color:#D9E8E2; overflow-y:auto; max-height:560px;
+  }
+  .console-body .line{ margin-bottom:7px; white-space:pre-wrap; opacity:0; animation:fadein 0.25s forwards; }
+  @keyframes fadein{ to{opacity:1;} }
+  .console-body .tag{ color:#7c9a9a; }
+  .console-body .ok{ color:#9FD8B5; }
+  .console-body .warn{ color:#E0B96B; }
+  .console-body .danger{ color:#E08A6B; font-weight:600; }
+  .console-body .cmd{ color:#F2C49B; }
+  .console-body .quiet{ color:#5e7878; }
+  .console-empty{ color:#5e7878; font-size:0.9rem; padding-top:6px; }
+
+  /* caregiver query box */
+  .ask-row{display:flex; gap:8px; margin-top:14px;}
+  .ask-row input{
+    flex:1; padding:11px 12px; border-radius:8px; border:1px solid var(--sage-line);
+    font-family:'IBM Plex Sans',sans-serif; font-size:0.88rem; background:var(--paper);
+  }
+  .ask-row button{
+    padding:11px 16px; border-radius:8px; border:none; background:var(--clay); color:#fff;
+    font-weight:600; cursor:pointer; font-size:0.85rem;
+  }
+  .ask-row button:hover{ background:var(--clay-deep); }
+  .chip-row{display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;}
+  .chip{
+    font-size:0.78rem; padding:6px 10px; border-radius:20px; background:var(--sage);
+    border:1px solid var(--sage-line); cursor:pointer; color:#2A4444;
+  }
+  .chip:hover{ border-color:var(--clay); }
+
+  footer{padding:36px 0; text-align:center; font-size:0.82rem; color:var(--slate);}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <div class="brand"><span class="rx">℞</span> MedMinder — Live Agent Demo</div>
+    <p>This runs the real agent logic from <code>agents/</code> and <code>mcp_server/</code>, reimplemented in JavaScript so it works directly in the browser. Pick a patient, run the pipeline, then ask the caregiver agent a question.</p>
+  </div>
+</header>
+
+<div class="wrap app">
+
+  <!-- LEFT CONTROL PANEL -->
+  <div class="panel">
+    <h2>1 · Choose a patient</h2>
+    <div class="sub">Onboarding builds their schedule, then runs it through every agent.</div>
+    <select id="patientSelect"></select>
+
+    <div class="patient-card" id="patientCard"></div>
+
+    <div class="stepper" id="stepper"></div>
+
+    <button class="run" id="runBtn">Run onboarding pipeline</button>
+    <button class="run reset" id="resetBtn">Reset</button>
+  </div>
+
+  <!-- RIGHT CONSOLE -->
+  <div class="panel" style="padding:0;">
+    <div class="console">
+      <div class="console-bar">
+        <span class="dot3"></span><span class="dot3"></span><span class="dot3"></span>
+        <span class="tlabel">medminder — live session</span>
+      </div>
+      <div class="console-body" id="consoleBody">
+        <div class="console-empty">Select a patient and run the pipeline to see the agents work.</div>
+      </div>
+    </div>
+
+    <div style="padding:18px 22px;border-top:1px solid var(--sage-line);">
+      <h2 style="font-size:0.95rem;">2 · Ask the Caregiver Agent</h2>
+      <div class="sub">Caregiver access is role-scoped — try asking for something it shouldn't share.</div>
+      <div class="ask-row">
+        <input id="askInput" type="text" placeholder="e.g. did she take her meds today?">
+        <button id="askBtn">Ask</button>
+      </div>
+      <div class="chip-row">
+        <span class="chip" data-q="did she take her meds today?">did she take her meds today?</span>
+        <span class="chip" data-q="what dose of warfarin is she on?">what dose of warfarin is she on?</span>
+        <span class="chip" data-q="what is her diagnosis?">what is her diagnosis?</span>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  Built for the AI Agents: Intensive Vibe Coding Capstone Project · <a href="https://github.com/Omkargarde123/MedMinder">Full source on GitHub ↗</a>
+</footer>
+
+<script>
+// ---------------------------------------------------------------------------
+// Mock data layer — mirrors data/store.py
+// ---------------------------------------------------------------------------
+const PATIENTS = {
+  patient_001: {
+    name: "Margaret Lewis", age: 78, caregiver: "David Lewis (Son)",
+    prescriptions: [
+      { drug: "Metformin",  dose: 500, unit: "mg", times: ["08:00", "20:00"] },
+      { drug: "Lisinopril", dose: 10,  unit: "mg", times: ["08:00"] },
+      { drug: "Warfarin",   dose: 5,   unit: "mg", times: ["18:00"] },
+    ],
+  },
+  patient_002: {
+    name: "Harold Bennett", age: 82, caregiver: "Susan Bennett (Daughter)",
+    prescriptions: [
+      { drug: "Aspirin",  dose: 81, unit: "mg", times: ["08:00"] },
+      { drug: "Warfarin", dose: 5,  unit: "mg", times: ["18:00"] },
+    ],
+  },
+  patient_003: {
+    name: "Rosa Alvarez", age: 71, caregiver: "Miguel Alvarez (Son)",
+    prescriptions: [
+      { drug: "Metformin",  dose: 850, unit: "mg", times: ["08:00", "20:00"] },
+      { drug: "Atorvastatin", dose: 20, unit: "mg", times: ["21:00"] },
+    ],
+  },
+};
+
+// mirrors mcp_server/interaction_server.py
+const KNOWN_INTERACTIONS = {
+  "warfarin|metformin":   { severity: "low",      note: "No significant interaction reported; monitor routinely." },
+  "lisinopril|warfarin":  { severity: "moderate", note: "May slightly increase bleeding risk; monitor INR." },
+  "aspirin|warfarin":     { severity: "high",     note: "Significantly increased bleeding risk. Flag for physician review." },
+};
+
+function checkInteractions(drugs) {
+  const norm = drugs.map(d => d.toLowerCase());
+  const flagged = [];
+  for (let i = 0; i < norm.length; i++) {
+    for (let j = i + 1; j < norm.length; j++) {
+      const key = [norm[i], norm[j]].sort().join("|");
+      if (KNOWN_INTERACTIONS[key]) {
+        flagged.push({ pair: [norm[i], norm[j]], ...KNOWN_INTERACTIONS[key] });
+      }
+    }
+  }
+  const safe = flagged.every(f => f.severity !== "moderate" && f.severity !== "high");
+  return { flagged, safe };
+}
+
+// adherence state, populated during the demo run
+let adherenceLog = [];
+let currentPatientId = null;
+let pipelineApproved = false;
+
+// ---------------------------------------------------------------------------
+// UI wiring
+// ---------------------------------------------------------------------------
+const patientSelect = document.getElementById("patientSelect");
+const patientCard   = document.getElementById("patientCard");
+const stepperEl      = document.getElementById("stepper");
+const consoleBody    = document.getElementById("consoleBody");
+const runBtn         = document.getElementById("runBtn");
+const resetBtn       = document.getElementById("resetBtn");
+
+const STEPS = [
+  { id:"schedule",    label:"Schedule Agent — building dosing calendar" },
+  { id:"interaction", label:"Interaction Check Agent — querying MCP server" },
+  { id:"reminder",    label:"Reminder Agent — dispatching + logging doses" },
+];
+
+function renderPatientOptions(){
+  patientSelect.innerHTML = Object.entries(PATIENTS)
+    .map(([id,p]) => `<option value="${id}">${p.name} — ${p.prescriptions.map(r=>r.drug).join(", ")}</option>`)
+    .join("");
+}
+
+function renderPatientCard(id){
+  const p = PATIENTS[id];
+  patientCard.innerHTML = `
+    <div class="patient-row"><span>Patient</span><span>${p.name}, ${p.age}</span></div>
+    <div class="patient-row"><span>Caregiver</span><span>${p.caregiver}</span></div>
+    <ul class="rx-list">
+      ${p.prescriptions.map(rx => `<li><span>${rx.drug}</span><span>${rx.dose}${rx.unit}</span></li>`).join("")}
+    </ul>
+  `;
+}
+
+function renderStepper(activeIndex=-1, blockedAt=-1, doneUpTo=-1){
+  stepperEl.innerHTML = STEPS.map((s,i) => {
+    let cls = "step";
+    if (i === blockedAt) cls += " blocked";
+    else if (i <= doneUpTo) cls += " done";
+    else if (i === activeIndex) cls += " active";
+    return `<div class="${cls}"><span class="dot"></span><span>${s.label}</span></div>`;
+  }).join("");
+}
+
+function logLine(html){
+  const div = document.createElement("div");
+  div.className = "line";
+  div.innerHTML = html;
+  consoleBody.appendChild(div);
+  consoleBody.scrollTop = consoleBody.scrollHeight;
+}
+
+function clearConsole(placeholder){
+  consoleBody.innerHTML = placeholder ? `<div class="console-empty">${placeholder}</div>` : "";
+}
+
+function sleep(ms){ return new Promise(r => setTimeout(r, ms)); }
+
+async function runPipeline(){
+  const id = patientSelect.value;
+  currentPatientId = id;
+  pipelineApproved = false;
+  adherenceLog = [];
+  const p = PATIENTS[id];
+
+  runBtn.disabled = true;
+  clearConsole();
+  renderStepper(0);
+
+  logLine(`<span class="cmd">$</span> python -m cli.medminder_cli onboard ${id}`);
+  await sleep(350);
+
+  // STEP 1 — Schedule Agent
+  const calendar = [];
+  p.prescriptions.forEach(rx => rx.times.forEach(t => calendar.push({ drug: rx.drug, dose: rx.dose, unit: rx.unit, time: t })));
+  calendar.sort((a,b) => a.time.localeCompare(b.time));
+  logLine(`<span class="tag">[schedule_agent]</span> building dosing calendar for ${p.name}…`);
+  await sleep(450);
+  calendar.forEach(e => logLine(`  ${e.time}  ${e.drug} ${e.dose}${e.unit}`));
+  await sleep(400);
+  renderStepper(1, -1, 0);
+
+  // STEP 2 — Interaction Check Agent (via MCP)
+  logLine("");
+  logLine(`<span class="tag">[interaction_check_agent]</span> calling MCP tool <span class="cmd">check_drug_interactions</span>…`);
+  await sleep(600);
+  const drugs = p.prescriptions.map(rx => rx.drug);
+  const result = checkInteractions(drugs);
+
+  if (result.flagged.length === 0) {
+    logLine(`<span class="ok">no known interactions found among: ${drugs.join(", ")}</span>`);
+  } else {
+    result.flagged.forEach(f => {
+      const cls = f.severity === "low" ? "ok" : f.severity === "moderate" ? "warn" : "danger";
+      logLine(`<span class="${cls}">flagged: ${f.pair[0]} ⨉ ${f.pair[1]} — severity: ${f.severity}</span>`);
+      logLine(`<span class="quiet">  ${f.note}</span>`);
+    });
+  }
+  await sleep(400);
+
+  if (!result.safe) {
+    renderStepper(-1, 1, 0);
+    logLine("");
+    logLine(`<span class="danger">⛔ schedule held — moderate/high severity interaction detected.</span>`);
+    logLine(`<span class="quiet">Reminder Agent will not be triggered until a clinician reviews this schedule.</span>`);
+    runBtn.disabled = false;
+    pipelineApproved = false;
+    return;
+  }
+
+  logLine(`<span class="ok">✓ schedule approved — passing to Reminder Agent</span>`);
+  renderStepper(2, -1, 1);
+  await sleep(500);
+
+  // STEP 3 — Reminder Agent
+  logLine("");
+  logLine(`<span class="tag">[reminder_agent]</span> dispatching reminders + logging confirmations…`);
+  await sleep(400);
+  calendar.forEach((e, idx) => {
+    // simulate one missed dose for demo realism if there's a later-day dose
+    const taken = !(idx === calendar.length - 1 && calendar.length > 2);
+    adherenceLog.push({ drug: e.drug, time: e.time, taken });
+    logLine(taken
+      ? `<span class="ok">✓ ${e.time} ${e.drug} — confirmed taken</span>`
+      : `<span class="warn">⚠ ${e.time} ${e.drug} — not yet confirmed</span>`);
+  });
+  await sleep(300);
+  renderStepper(-1, -1, 2);
+  pipelineApproved = true;
+
+  logLine("");
+  logLine(`<span class="ok">Pipeline complete.</span> <span class="quiet">Caregiver Agent can now answer adherence questions for ${p.caregiver}.</span>`);
+  runBtn.disabled = false;
+}
+
+// ---------------------------------------------------------------------------
+// Caregiver Agent — RBAC-scoped Q&A
+// ---------------------------------------------------------------------------
+const askInput = document.getElementById("askInput");
+const askBtn   = document.getElementById("askBtn");
+
+const RESTRICTED_PATTERNS = [
+  { re: /dose|mg|dosage|how much/i, reason: "exact dosage" },
+  { re: /diagnos|condition|why is (she|he) on|what.*for/i, reason: "diagnosis / clinical reasoning" },
+];
+
+function answerCaregiverQuery(question){
+  if (!currentPatientId) {
+    return { denied:false, text:"Run the onboarding pipeline first — there's no adherence data to report yet." };
+  }
+  const p = PATIENTS[currentPatientId];
+  const firstName = p.name.split(" ")[0];
+
+  for (const pat of RESTRICTED_PATTERNS) {
+    if (pat.re.test(question)) {
+      return {
+        denied:true,
+        text:`I can't share that — caregiver access is limited to adherence status only. ${pat.reason.charAt(0).toUpperCase()+pat.reason.slice(1)} is outside the caregiver role's permitted fields (security/access_control.py → Role.CAREGIVER).`
+      };
+    }
+  }
+
+  if (!pipelineApproved) {
+    return { denied:false, text:`${firstName}'s schedule hasn't cleared the interaction check yet, so no reminders have been sent and there's no adherence data to share.` };
+  }
+
+  const missed = adherenceLog.filter(e => !e.taken);
+  const taken  = adherenceLog.filter(e => e.taken);
+  if (missed.length === 0) {
+    return { denied:false, text:`Yes — ${firstName} has confirmed all ${taken.length} doses logged so far today.` };
+  }
+  return {
+    denied:false,
+    text:`${firstName} confirmed ${taken.length} of ${adherenceLog.length} doses today. Missed: ${missed.map(m=>`${m.drug} (${m.time})`).join(", ")}.`
+  };
+}
+
+function handleAsk(){
+  const q = askInput.value.trim();
+  if (!q) return;
+  logLine(`<span class="cmd">caregiver ›</span> ${q}`);
+  const { denied, text } = answerCaregiverQuery(q);
+  setTimeout(() => {
+    logLine(`<span class="${denied ? 'danger' : 'ok'}">[caregiver_liaison_agent]</span> ${text}`);
+    consoleBody.scrollTop = consoleBody.scrollHeight;
+  }, 300);
+  askInput.value = "";
+}
+
+askBtn.addEventListener("click", handleAsk);
+askInput.addEventListener("keydown", e => { if (e.key === "Enter") handleAsk(); });
+document.querySelectorAll(".chip").forEach(chip => {
+  chip.addEventListener("click", () => { askInput.value = chip.dataset.q; handleAsk(); });
+});
+
+// ---------------------------------------------------------------------------
+// init
+// ---------------------------------------------------------------------------
+renderPatientOptions();
+renderPatientCard(patientSelect.value);
+renderStepper();
+
+patientSelect.addEventListener("change", () => {
+  renderPatientCard(patientSelect.value);
+  clearConsole("Select a patient and run the pipeline to see the agents work.");
+  renderStepper();
+  pipelineApproved = false;
+  adherenceLog = [];
+});
+
+runBtn.addEventListener("click", runPipeline);
+resetBtn.addEventListener("click", () => {
+  clearConsole("Select a patient and run the pipeline to see the agents work.");
+  renderStepper();
+  pipelineApproved = false;
+  adherenceLog = [];
+  runBtn.disabled = false;
+});
+</script>
+</body>
+</html>
