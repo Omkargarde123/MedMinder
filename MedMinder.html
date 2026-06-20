@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MedMinder — Multi-Agent Medication Safety</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+
+  :root{
+    --paper:#FAF8F3;
+    --ink:#1B3A3A;
+    --sage:#E7EBE2;
+    --sage-line:#C9D2C0;
+    --clay:#C2754A;
+    --clay-deep:#A65F3A;
+    --slate:#6B8295;
+    --cream-card:#FFFFFE;
+    --max-w: 1080px;
+  }
+
+  *{ box-sizing:border-box; margin:0; padding:0; }
+
+  html{ scroll-behavior:smooth; }
+
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'IBM Plex Sans', sans-serif;
+    line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ animation-duration:0.01ms !important; transition-duration:0.01ms !important; }
+  }
+
+  a{ color:var(--clay-deep); text-decoration:none; border-bottom:1px solid currentColor; }
+  a:hover{ color:var(--clay); }
+  a:focus-visible, button:focus-visible{ outline:2px solid var(--clay); outline-offset:3px; }
+
+  h1,h2,h3{
+    font-family:'Fraunces', serif;
+    font-weight:600;
+    letter-spacing:-0.01em;
+    color:var(--ink);
+  }
+
+  .wrap{
+    max-width:var(--max-w);
+    margin:0 auto;
+    padding:0 28px;
+  }
+
+  /* ---------- Nav ---------- */
+  nav{
+    position:sticky; top:0; z-index:50;
+    background:rgba(250,248,243,0.92);
+    backdrop-filter:blur(6px);
+    border-bottom:1px solid var(--sage-line);
+  }
+  nav .wrap{
+    display:flex; align-items:center; justify-content:space-between;
+    padding-top:16px; padding-bottom:16px;
+  }
+  .brand{
+    font-family:'Fraunces', serif;
+    font-weight:600;
+    font-size:1.15rem;
+    color:var(--ink);
+    display:flex; align-items:center; gap:8px;
+    border-bottom:none;
+  }
+  .brand .rx{
+    display:inline-flex; align-items:center; justify-content:center;
+    width:26px; height:26px; border-radius:50%;
+    background:var(--clay); color:var(--paper);
+    font-family:'Fraunces', serif; font-size:0.85rem; font-weight:700;
+  }
+  .navlinks{ display:flex; gap:28px; font-size:0.92rem; }
+  .navlinks a{ color:var(--ink); border-bottom:1px solid transparent; }
+  .navlinks a:hover{ border-bottom-color:var(--clay); color:var(--ink); }
+  @media (max-width:680px){ .navlinks{ display:none; } }
+
+  /* ---------- Hero ---------- */
+  .hero{ padding:84px 0 56px; }
+  .eyebrow{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:0.78rem; letter-spacing:0.12em; text-transform:uppercase;
+    color:var(--slate); margin-bottom:18px; display:block;
+  }
+  .hero h1{
+    font-size:clamp(2.4rem, 5vw, 3.6rem);
+    line-height:1.04;
+    max-width:760px;
+  }
+  .hero .accent{ color:var(--clay-deep); }
+  .hero p.lede{
+    margin-top:22px;
+    font-size:1.18rem;
+    color:#3E5454;
+    max-width:560px;
+  }
+  .hero-cta{ margin-top:32px; display:flex; gap:14px; flex-wrap:wrap; }
+  .btn{
+    display:inline-block;
+    font-family:'IBM Plex Sans', sans-serif;
+    font-weight:600; font-size:0.95rem;
+    padding:13px 24px; border-radius:8px;
+    border-bottom:none;
+    transition:transform 0.15s ease, box-shadow 0.15s ease;
+  }
+  .btn-primary{ background:var(--ink); color:var(--paper); }
+  .btn-primary:hover{ background:#142b2b; transform:translateY(-1px); }
+  .btn-ghost{ background:transparent; color:var(--ink); border:1px solid var(--sage-line); }
+  .btn-ghost:hover{ border-color:var(--ink); transform:translateY(-1px); }
+
+  /* ---------- Capsule pipeline (signature element) ---------- */
+  .pipeline-section{ padding:20px 0 70px; overflow-x:auto; }
+  .pipeline{
+    display:flex; align-items:center; gap:0;
+    min-width:760px;
+    padding:34px 6px 10px;
+  }
+  .capsule{
+    position:relative;
+    flex:1 1 0;
+    height:108px;
+    border-radius:54px;
+    display:flex; align-items:center;
+    overflow:hidden;
+    border:1px solid rgba(27,58,58,0.12);
+    box-shadow:0 1px 0 rgba(27,58,58,0.04);
+  }
+  .capsule .half{ width:50%; height:100%; }
+  .capsule .half.left{ background:var(--cream-card); }
+  .cap-1 .half.right{ background:#D7E3DC; }
+  .cap-2 .half.right{ background:#EFD2BC; }
+  .cap-3 .half.right{ background:#D6E1EC; }
+  .cap-4 .half.right{ background:#E6D9EC; }
+  .capsule-label{
+    position:absolute; inset:0;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    text-align:center; padding:0 14px;
+  }
+  .capsule-label .num{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:0.68rem; color:var(--slate); letter-spacing:0.08em;
+  }
+  .capsule-label .name{
+    font-family:'Fraunces', serif; font-weight:600; font-size:0.98rem; margin-top:2px;
+    color:var(--ink);
+  }
+  .capsule-label .tag{
+    font-size:0.74rem; color:#516666; margin-top:3px;
+  }
+  .arrow{
+    width:34px; flex:0 0 34px;
+    display:flex; align-items:center; justify-content:center;
+    color:var(--slate); font-size:1.1rem;
+  }
+  .mcp-callout{
+    text-align:center; margin-top:18px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:0.78rem; color:var(--clay-deep);
+  }
+
+  /* ---------- Section shell ---------- */
+  section{ padding:64px 0; }
+  .section-head{ max-width:620px; margin-bottom:40px; }
+  .section-head .eyebrow{ margin-bottom:10px; }
+  .section-head h2{ font-size:clamp(1.7rem, 3vw, 2.2rem); }
+  .section-head p{ color:#3E5454; margin-top:12px; }
+
+  .divider{
+    height:1px; background:var(--sage-line); border:none; max-width:var(--max-w); margin:0 auto;
+  }
+
+  /* ---------- Problem / Why agents ---------- */
+  .two-col{
+    display:grid; grid-template-columns:1fr 1fr; gap:48px;
+  }
+  @media (max-width:760px){ .two-col{ grid-template-columns:1fr; } }
+  .card{
+    background:var(--cream-card);
+    border:1px solid var(--sage-line);
+    border-radius:14px;
+    padding:28px;
+  }
+  .card h3{ font-size:1.15rem; margin-bottom:10px; }
+  .card p{ color:#3E5454; font-size:0.97rem; }
+
+  .reason-list{ list-style:none; margin-top:18px; display:flex; flex-direction:column; gap:14px; }
+  .reason-list li{
+    display:flex; gap:14px; align-items:flex-start;
+    font-size:0.97rem; color:#2A4444;
+  }
+  .reason-list .tick{
+    flex:0 0 22px; height:22px; border-radius:50%;
+    background:var(--sage); border:1px solid var(--sage-line);
+    display:flex; align-items:center; justify-content:center;
+    font-size:0.7rem; color:var(--ink); margin-top:2px;
+    font-family:'IBM Plex Mono', monospace;
+  }
+
+  /* ---------- Concepts table ---------- */
+  .concepts{
+    width:100%; border-collapse:collapse; margin-top:8px;
+    font-size:0.92rem;
+  }
+  .concepts th{
+    text-align:left; font-family:'IBM Plex Mono', monospace; font-size:0.74rem;
+    letter-spacing:0.06em; text-transform:uppercase; color:var(--slate);
+    padding:10px 14px; border-bottom:1px solid var(--sage-line);
+  }
+  .concepts td{
+    padding:14px 14px; border-bottom:1px solid var(--sage-line);
+    vertical-align:top; color:#2A4444;
+  }
+  .concepts td:first-child{ font-weight:600; color:var(--ink); white-space:nowrap; }
+  .concepts code{
+    font-family:'IBM Plex Mono', monospace; font-size:0.85em;
+    background:var(--sage); padding:2px 6px; border-radius:4px;
+  }
+
+  /* ---------- Demo terminal ---------- */
+  .terminal{
+    background:#152727; border-radius:14px; overflow:hidden;
+    border:1px solid #0d1818;
+    box-shadow:0 12px 28px -12px rgba(20,40,40,0.35);
+  }
+  .terminal-bar{
+    display:flex; align-items:center; gap:8px;
+    padding:11px 16px; background:#0F1F1F;
+  }
+  .terminal-bar span{ width:10px; height:10px; border-radius:50%; background:#3a5151; }
+  .terminal-bar .tlabel{
+    margin-left:8px; font-family:'IBM Plex Mono', monospace; font-size:0.74rem; color:#7c9a9a;
+  }
+  .terminal pre{
+    margin:0; padding:22px 20px 26px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:0.85rem; line-height:1.7;
+    color:#D9E8E2; overflow-x:auto;
+  }
+  .terminal .cmd{ color:#F2C49B; }
+  .terminal .flag{ color:#E08A6B; font-weight:600; }
+  .terminal .ok{ color:#9FD8B5; }
+  .terminal .dim{ color:#6F8A8A; }
+
+  /* ---------- Security strip ---------- */
+  .security-grid{
+    display:grid; grid-template-columns:repeat(3, 1fr); gap:24px; margin-top:8px;
+  }
+  @media (max-width:760px){ .security-grid{ grid-template-columns:1fr; } }
+  .sec-item{ padding:22px 0; border-top:2px solid var(--ink); }
+  .sec-item h3{ font-size:1.02rem; margin-bottom:8px; }
+  .sec-item p{ font-size:0.92rem; color:#3E5454; }
+
+  /* ---------- Footer / CTA ---------- */
+  .closer{
+    background:var(--ink); color:var(--paper); padding:72px 0; border-radius:0;
+  }
+  .closer h2{ color:var(--paper); font-size:clamp(1.8rem,3.4vw,2.4rem); max-width:560px; }
+  .closer p{ color:#BFD0CC; margin-top:14px; max-width:520px; }
+  .closer .hero-cta .btn-primary{ background:var(--clay); color:#1B1410; }
+  .closer .hero-cta .btn-primary:hover{ background:var(--clay-deep); }
+  .closer .hero-cta .btn-ghost{ border-color:#3E5C5C; color:var(--paper); }
+  .closer .hero-cta .btn-ghost:hover{ border-color:var(--paper); }
+
+  footer{ padding:30px 0; }
+  footer .wrap{
+    display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;
+    font-size:0.82rem; color:var(--slate);
+  }
+  footer a{ color:var(--slate); }
+
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <div class="brand"><span class="rx">℞</span> MedMinder</div>
+    <div class="navlinks">
+      <a href="#pipeline">Architecture</a>
+      <a href="#concepts">Concepts</a>
+      <a href="#demo">Demo</a>
+      <a href="#security">Security</a>
+      <a href="https://github.com/Omkargarde123/MedMinder">GitHub</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <span class="eyebrow">Concierge Agents · Kaggle × Google Capstone</span>
+    <h1>Four agents, one job: <span class="accent">never let a bad dose reach a patient.</span></h1>
+    <p class="lede">MedMinder builds medication schedules, checks every combination against known drug interactions before anything is sent, reminds patients to take their doses, and gives family caregivers visibility — without ever exposing clinical detail they shouldn't see.</p>
+    <div class="hero-cta">
+      <a class="btn btn-primary" href="#demo">See it run</a>
+      <a class="btn btn-ghost" href="https://github.com/Omkargarde123/MedMinder">View source on GitHub</a>
+    </div>
+  </div>
+</header>
+
+<div class="pipeline-section" id="pipeline">
+  <div class="wrap">
+    <div class="pipeline">
+
+      <div class="capsule cap-1">
+        <div class="half left"></div><div class="half right"></div>
+        <div class="capsule-label">
+          <span class="num">01</span>
+          <span class="name">Schedule Agent</span>
+          <span class="tag">builds dosing calendar</span>
+        </div>
+      </div>
+      <div class="arrow">→</div>
+
+      <div class="capsule cap-2">
+        <div class="half left"></div><div class="half right"></div>
+        <div class="capsule-label">
+          <span class="num">02</span>
+          <span class="name">Interaction Check</span>
+          <span class="tag">queries MCP server</span>
+        </div>
+      </div>
+      <div class="arrow">→</div>
+
+      <div class="capsule cap-3">
+        <div class="half left"></div><div class="half right"></div>
+        <div class="capsule-label">
+          <span class="num">03</span>
+          <span class="name">Reminder Agent</span>
+          <span class="tag">dispatch + adherence log</span>
+        </div>
+      </div>
+      <div class="arrow">→</div>
+
+      <div class="capsule cap-4">
+        <div class="half left"></div><div class="half right"></div>
+        <div class="capsule-label">
+          <span class="num">04</span>
+          <span class="name">Caregiver Liaison</span>
+          <span class="tag">RBAC-scoped summary</span>
+        </div>
+      </div>
+
+    </div>
+    <p class="mcp-callout">↑ Agent 02 cannot approve a schedule without a clean response from <code style="font-family:'IBM Plex Mono',monospace;">drug-interaction-checker</code>, a custom MCP server.</p>
+  </div>
+</div>
+
+<hr class="divider">
+
+<section>
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow">The problem</span>
+      <h2>A paper schedule has no safety net.</h2>
+    </div>
+    <div class="two-col">
+      <div class="card">
+        <h3>For the patient</h3>
+        <p>Multiple prescriptions, different times, different doses. Missed or doubled doses — and dangerous interactions between drugs — are a leading cause of preventable hospitalization among elderly patients managing chronic conditions alone.</p>
+      </div>
+      <div class="card">
+        <h3>For the caregiver</h3>
+        <p>Family members want to help but can't watch over every dose. Calling to check in feels invasive. Most tools either give no visibility at all, or expose far more medical detail than a caregiver should see.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow">Why agents, not one prompt</span>
+      <h2>Four jobs, four trust levels.</h2>
+      <p>Scheduling is deterministic. Safety-checking must be able to block. Reminders are recurring and real-time. Caregiver access must be structurally limited. One model handling all four blurs those boundaries — separate agents enforce them.</p>
+    </div>
+    <ul class="reason-list">
+      <li><span class="tick">01</span> The Schedule Agent only ever reads prescriptions — it has no permission to dispatch anything.</li>
+      <li><span class="tick">02</span> The Interaction Check Agent sits strictly between scheduling and dispatch, with the power to block.</li>
+      <li><span class="tick">03</span> The Reminder Agent dispatches and logs — it never decides what's safe.</li>
+      <li><span class="tick">04</span> The Caregiver Agent talks to a different person entirely, under a different access policy, enforced in code.</li>
+    </ul>
+  </div>
+</section>
+
+<hr class="divider">
+
+<section id="concepts">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow">Course concepts</span>
+      <h2>Where each concept lives in the code.</h2>
+    </div>
+    <table class="concepts">
+      <thead>
+        <tr><th>Concept</th><th>Implementation</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Multi-agent system (ADK)</td><td><code>agents/orchestrator.py</code> — a <code>SequentialAgent</code> chaining four <code>LlmAgent</code>s</td></tr>
+        <tr><td>MCP Server</td><td><code>mcp_server/interaction_server.py</code> — a FastMCP server exposing <code>check_drug_interactions</code></td></tr>
+        <tr><td>Security features</td><td><code>security/access_control.py</code> — field encryption, role-based access control, PII-redacted audit logs</td></tr>
+        <tr><td>Agent skills / CLI</td><td><code>cli/medminder_cli.py</code> — onboard and caregiver-summary commands, no chat UI required</td></tr>
+        <tr><td>Deployability</td><td>Stateless containers, designed for Cloud Run with secrets in Secret Manager</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="demo">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow">Live in the terminal</span>
+      <h2>Margaret Lewis, three prescriptions, one flagged interaction.</h2>
+      <p>Metformin, Lisinopril, and Warfarin — the kind of combination a paper schedule would never catch.</p>
+    </div>
+    <div class="terminal">
+      <div class="terminal-bar">
+        <span></span><span></span><span></span>
+        <span class="tlabel">medminder — zsh</span>
+      </div>
+      <pre><span class="cmd">$</span> python -m cli.medminder_cli onboard patient_001
+
+Dosing calendar:
+  08:00  Metformin 500mg
+  08:00  Lisinopril 10mg
+  18:00  Warfarin 5mg
+  20:00  Metformin 500mg
+
+<span class="dim">Note: full pipeline (interaction check + reminder dispatch) runs via</span>
+<span class="dim">`python -m agents.orchestrator` or the ADK web UI (`adk web`).</span>
+
+<span class="cmd">$</span> python -m agents.orchestrator
+<span class="flag">[interaction_check_agent] flagged: lisinopril ⨉ warfarin — severity: moderate</span>
+<span class="flag">→ schedule held for clinician review, not sent to patient</span>
+
+<span class="cmd">$</span> python -m cli.medminder_cli caregiver-summary patient_001 caregiver_001 --days 1
+
+Adherence summary for Margaret (last 1 day(s)):
+  Doses logged: 2
+  Doses missed: 1
+    - Missed Warfarin scheduled at 18:00
+<span class="ok">✓ caregiver view contains no dosage or diagnosis detail</span></pre>
+    </div>
+  </div>
+</section>
+
+<hr class="divider">
+
+<section id="security">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow">Security, enforced in code</span>
+      <h2>Not a prompt instruction. A permission check.</h2>
+      <p>An LLM can be told not to share something and still get it wrong. MedMinder's access boundaries are checked in plain Python before a response ever reaches a caregiver.</p>
+    </div>
+    <div class="security-grid">
+      <div class="sec-item">
+        <h3>Field-level encryption</h3>
+        <p>PII such as patient name and contact details is encrypted at rest. Production deployments swap the local key for Google Cloud KMS.</p>
+      </div>
+      <div class="sec-item">
+        <h3>Role-based access</h3>
+        <p>A caregiver role can request <code style="font-family:'IBM Plex Mono',monospace;background:var(--sage);padding:2px 6px;border-radius:4px;">adherence_summary</code> — nothing more. Requesting outside that scope raises an error before any data is returned.</p>
+      </div>
+      <div class="sec-item">
+        <h3>Redacted audit logs</h3>
+        <p>Every caregiver access is logged for audit purposes, with name, phone, and address stripped before the line is written.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="closer">
+  <div class="wrap">
+    <h2>The full pipeline, README, and setup instructions are on GitHub.</h2>
+    <p>ADK agents, the MCP interaction server, the CLI, and the security layer — clone it and run it locally in under five minutes.</p>
+    <div class="hero-cta">
+      <a class="btn btn-primary" href="https://github.com/Omkargarde123/MedMinder">github.com/Omkargarde123/MedMinder</a>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <div class="wrap">
+    <span>MedMinder — built for the AI Agents: Intensive Vibe Coding Capstone Project</span>
+    <a href="https://github.com/Omkargarde123/MedMinder">Source code ↗</a>
+  </div>
+</footer>
+
+</body>
+</html>
